@@ -1,0 +1,507 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>BookBridge USA</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <style>
+    :root { --blue:#296dff; --nav:#0d2248; --bg:#f5f7fb; --text:#0f172a; --muted:#64748b; --line:#e2e8f0; --green:#059669; --red:#dc2626; --orange:#ea580c; --violet:#7c3aed; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+    button,input,select,textarea { font:inherit; }
+    .app { min-height:100vh; display:flex; }
+    .side { width:260px; background:var(--nav); color:white; padding:18px 14px; position:fixed; inset:0 auto 0 0; overflow:auto; }
+    .brand { display:flex; gap:10px; align-items:center; padding:0 4px 22px; }
+    .logo { width:38px; height:38px; border-radius:12px; background:var(--blue); display:grid; place-items:center; font-weight:900; }
+    .brand b { display:block; font-size:16px; }
+    .brand span { color:#b8c7e8; font-size:12px; }
+    .section { color:#8ea3c8; font-size:12px; letter-spacing:.08em; margin:18px 8px 8px; text-transform:uppercase; }
+    .nav button { width:100%; border:0; background:transparent; color:#dbeafe; display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:12px; cursor:pointer; text-align:left; margin:2px 0; }
+    .nav button.active,.nav button:hover { background:var(--blue); color:white; }
+    .main { margin-left:260px; width:calc(100% - 260px); min-height:100vh; }
+    .top { height:68px; background:white; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; padding:0 22px; position:sticky; top:0; z-index:10; }
+    .search { max-width:520px; width:45vw; border:1px solid var(--line); background:#f8fafc; border-radius:14px; padding:12px 14px; color:var(--text); }
+    .profile { display:flex; align-items:center; gap:10px; font-size:13px; }
+    .avatar { width:38px; height:38px; border-radius:99px; background:var(--blue); color:white; display:grid; place-items:center; font-weight:800; }
+    .content { padding:22px; }
+    h1 { margin:0; font-size:28px; letter-spacing:-.04em; }
+    .sub { color:var(--muted); margin-top:6px; }
+    .grid { display:grid; gap:16px; }
+    .cards { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .card { background:white; border:1px solid var(--line); border-radius:20px; padding:20px; box-shadow:0 1px 4px rgba(15,23,42,.04); }
+    .card h3 { margin:0 0 10px; font-size:14px; color:var(--muted); font-weight:600; }
+    .big { font-size:26px; font-weight:800; letter-spacing:-.03em; }
+    .pill { border:0; border-radius:12px; padding:11px 14px; font-weight:700; cursor:pointer; background:#eef4ff; color:var(--blue); }
+    .pill.green { background:#ecfdf5; color:var(--green); }
+    .pill.orange { background:#fff7ed; color:var(--orange); }
+    .pill.violet { background:#f5f3ff; color:var(--violet); }
+    .danger { background:#fee2e2; color:var(--red); }
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .between { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+    .form { display:grid; gap:10px; }
+    input,select,textarea { border:1px solid var(--line); background:white; border-radius:12px; padding:12px; outline:none; width:100%; }
+    input:focus,select:focus,textarea:focus { border-color:var(--blue); }
+    table { width:100%; border-collapse:collapse; }
+    th,td { padding:12px; border-bottom:1px solid var(--line); text-align:left; font-size:14px; }
+    th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+    .right { text-align:right; }
+    .muted { color:var(--muted); }
+    .tag { display:inline-flex; border-radius:999px; padding:5px 9px; font-size:12px; font-weight:700; background:#eef2ff; color:#4338ca; }
+    .tag.paid { background:#dcfce7; color:#166534; }
+    .tag.partial { background:#fef3c7; color:#92400e; }
+    .tag.draft { background:#f1f5f9; color:#475569; }
+    .hidden { display:none !important; }
+    .mobile-menu { display:none; }
+    @media (max-width: 900px) {
+      .side { transform:translateX(-100%); transition:.2s; z-index:30; }
+      .side.open { transform:translateX(0); }
+      .main { margin-left:0; width:100%; }
+      .mobile-menu { display:inline-flex; }
+      .search { display:none; }
+      .cards,.two,.three { grid-template-columns:1fr; }
+      .content { padding:14px; }
+      .top { padding:0 14px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside id="side" class="side">
+    <div class="brand">
+      <div class="logo">B</div>
+      <div><b id="brandName">BookBridge USA</b><span>Offline APK</span></div>
+    </div>
+    <div class="nav" id="nav"></div>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <div class="row">
+        <button class="pill mobile-menu" onclick="toggleSide()">Menu</button>
+        <input class="search" id="globalSearch" placeholder="Search customers, invoices, products..." oninput="render()" />
+      </div>
+      <div class="profile">
+        <div class="avatar">SM</div>
+        <div><b>Steven Maxwell</b><br><span class="muted">Owner</span></div>
+      </div>
+    </header>
+    <section class="content" id="view"></section>
+  </main>
+</div>
+
+<script>
+const modules = [
+  ["Main", [
+    ["dashboard","Dashboard"], ["customers","Customers"], ["products","Products & Services"], ["inventory","Inventory"], ["pos","POS"]
+  ]],
+  ["Invoicing", [
+    ["estimates","Estimates"], ["invoices","Invoices"], ["payments","Payments"], ["receipts","Receipts"]
+  ]],
+  ["Business", [
+    ["expenses","Expenses"], ["reports","Reports"], ["settings","Settings"], ["help","Help"]
+  ]]
+];
+
+const LS_KEY = "bookbridge_usa_offline_v1";
+
+const seed = {
+  settings:{ businessName:"BookBridge USA", currency:"USD", taxRate:8, receiptFooter:"Thank you for your business." },
+  customers:[],
+  products:[
+    {id:id(), name:"HVAC Diagnostic", type:"service", price:95, cost:0, stock:0, minStock:0},
+    {id:id(), name:"Air Filter", type:"product", price:25, cost:8, stock:4, minStock:5}
+  ],
+  invoices:[],
+  estimates:[],
+  payments:[],
+  expenses:[],
+  receipts:[]
+};
+
+function id(){ return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+function load(){ try { return JSON.parse(localStorage.getItem(LS_KEY)) || seed; } catch(e){ return seed; } }
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(db)); }
+let db = load();
+let page = localStorage.getItem("bookbridge_page") || "dashboard";
+
+function money(n){
+  const c = db.settings.currency || "USD";
+  const v = Number(n || 0);
+  return v.toLocaleString("en-US", {style:"currency", currency:c});
+}
+function num(n){ const v=Number(n||0); return Number.isFinite(v)?v:0; }
+function today(){ return new Date().toISOString().slice(0,10); }
+function escapeHtml(s){ return String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])); }
+function setPage(p){ page=p; localStorage.setItem("bookbridge_page",p); render(); document.getElementById("side").classList.remove("open"); }
+function toggleSide(){ document.getElementById("side").classList.toggle("open"); }
+
+function totals(){
+  const invoiceTotal = db.invoices.reduce((s,x)=>s+num(x.total),0);
+  const paid = db.payments.reduce((s,x)=>s+num(x.amount),0);
+  const expenses = db.expenses.reduce((s,x)=>s+num(x.amount),0);
+  return {
+    invoiceTotal, paid, expenses,
+    net: paid-expenses,
+    receivables: invoiceTotal-paid,
+    customers: db.customers.length,
+    products: db.products.length,
+    lowStock: db.products.filter(p=>p.type==="product" && num(p.stock)<=num(p.minStock)).length
+  };
+}
+
+function renderNav(){
+  const nav = document.getElementById("nav");
+  nav.innerHTML = modules.map(([title,items]) => `
+    <div class="section">${title}</div>
+    ${items.map(([key,label]) => `<button class="${page===key?'active':''}" onclick="setPage('${key}')">${label}</button>`).join("")}
+  `).join("");
+  document.getElementById("brandName").textContent = db.settings.businessName || "BookBridge USA";
+}
+
+function layout(title, sub, body){
+  return `<div class="between" style="margin-bottom:18px"><div><h1>${title}</h1><div class="sub">${sub||""}</div></div></div>${body}`;
+}
+
+function renderDashboard(){
+  const t = totals();
+  return layout(`Good day, Steven`, "Financial snapshot saved locally on this device.",
+  `<div class="row" style="margin-bottom:18px">
+    <button class="pill" onclick="setPage('invoices')">New Invoice</button>
+    <button class="pill violet" onclick="setPage('expenses')">Add Expense</button>
+    <button class="pill green" onclick="setPage('payments')">Record Payment</button>
+    <button class="pill orange" onclick="setPage('receipts')">Upload Receipt</button>
+  </div>
+  <div class="grid cards">
+    ${card("Cash Balance", money(t.paid), "Payments recorded")}
+    ${card("Sales", money(t.invoiceTotal), db.invoices.length+" invoices")}
+    ${card("Expenses", money(t.expenses), "Expenses recorded")}
+    ${card("Net Profit", money(t.net), "Payments minus expenses")}
+    ${card("Customers", t.customers, "Active records")}
+    ${card("Products", t.products, t.lowStock+" low stock")}
+    ${card("Receivables", money(t.receivables), "Invoices not collected")}
+    ${card("Receipts", db.receipts.length, "Uploaded receipts")}
+  </div>
+  <div class="grid two" style="margin-top:16px">
+    <div class="card"><h3>Quick Health</h3><div class="big">${t.lowStock}</div><div class="muted">products need stock attention.</div></div>
+    <div class="card"><h3>Offline Mode</h3><div class="big">Ready</div><div class="muted">No domain. No WiFi server. Data stays in this phone.</div></div>
+  </div>`);
+}
+
+function card(title,value,sub){ return `<div class="card"><h3>${title}</h3><div class="big">${value}</div><div class="muted">${sub}</div></div>`; }
+
+function renderCustomers(){
+  return layout("Customers","Create and manage customer records.",
+  `<div class="grid two">
+    <div class="card">
+      <h3>New Customer</h3>
+      <div class="form">
+        <input id="c_name" placeholder="Customer name">
+        <input id="c_email" placeholder="Email">
+        <input id="c_phone" placeholder="Phone">
+        <input id="c_address" placeholder="Address">
+        <button class="pill" onclick="addCustomer()">Save Customer</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Customer List</h3>
+      ${table(["Name","Email","Phone","Balance",""], db.customers.map(c=>{
+        const inv=db.invoices.filter(i=>i.customerId===c.id).reduce((s,i)=>s+num(i.total),0);
+        const pay=db.payments.filter(p=>p.customerId===c.id).reduce((s,p)=>s+num(p.amount),0);
+        return [c.name,c.email||"-",c.phone||"-",money(inv-pay),`<button class="pill danger" onclick="del('customers','${c.id}')">Delete</button>`];
+      }))}
+    </div>
+  </div>`);
+}
+function addCustomer(){
+  const name=v("c_name"); if(!name) return alert("Customer name is required.");
+  db.customers.unshift({id:id(), name, email:v("c_email"), phone:v("c_phone"), address:v("c_address")});
+  save(); render();
+}
+
+function renderProducts(){
+  return layout("Products & Services","Products reduce stock in POS. Services do not.",
+  `<div class="grid two">
+    <div class="card">
+      <h3>New Product / Service</h3>
+      <div class="form">
+        <input id="p_name" placeholder="Name">
+        <select id="p_type"><option value="product">Product</option><option value="service">Service</option></select>
+        <input id="p_price" type="number" placeholder="Sale price">
+        <input id="p_cost" type="number" placeholder="Cost">
+        <input id="p_stock" type="number" placeholder="Stock">
+        <input id="p_min" type="number" placeholder="Min stock" value="5">
+        <button class="pill" onclick="addProduct()">Save Product</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Products</h3>
+      ${table(["Name","Type","Price","Stock",""], db.products.map(p=>[
+        p.name, p.type, money(p.price), p.type==="product" ? `${p.stock} / min ${p.minStock}` : "-", `<button class="pill danger" onclick="del('products','${p.id}')">Delete</button>`
+      ]))}
+    </div>
+  </div>`);
+}
+function addProduct(){
+  const name=v("p_name"); if(!name) return alert("Name is required.");
+  db.products.unshift({id:id(), name, type:v("p_type"), price:num(v("p_price")), cost:num(v("p_cost")), stock:num(v("p_stock")), minStock:num(v("p_min"))});
+  save(); render();
+}
+
+function renderInventory(){
+  const rows = db.products.filter(p=>p.type==="product");
+  return layout("Inventory","Stock levels and low stock alerts.",
+  `<div class="card">
+    ${table(["Product","Stock","Min","Status","Adjust"], rows.map(p=>[
+      p.name, p.stock, p.minStock, num(p.stock)<=num(p.minStock) ? `<span class="tag partial">Low Stock</span>` : `<span class="tag paid">OK</span>`,
+      `<input id="adj_${p.id}" type="number" style="max-width:90px" placeholder="+/-"> <button class="pill" onclick="adjustStock('${p.id}')">Apply</button>`
+    ]))}
+  </div>`);
+}
+function adjustStock(pid){
+  const p=db.products.find(x=>x.id===pid); if(!p) return;
+  p.stock = num(p.stock) + num(v("adj_"+pid));
+  save(); render();
+}
+
+function renderPOS(){
+  return layout("POS","Create quick sales and payments.",
+  `<div class="grid two">
+    <div class="card">
+      <h3>Quick Sale</h3>
+      <div class="form">
+        <select id="pos_customer"><option value="">Walk-in Customer</option>${db.customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("")}</select>
+        <select id="pos_product">${db.products.map(p=>`<option value="${p.id}">${escapeHtml(p.name)} - ${money(p.price)}</option>`).join("")}</select>
+        <input id="pos_qty" type="number" value="1" placeholder="Quantity">
+        <select id="pos_method"><option>cash</option><option>card</option><option>zelle</option><option>check</option></select>
+        <button class="pill green" onclick="makeSale()">Complete Sale</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Recent POS Payments</h3>
+      ${table(["Date","Customer","Amount","Method"], db.payments.slice(0,10).map(p=>[p.date, customerName(p.customerId), money(p.amount), p.method]))}
+    </div>
+  </div>`);
+}
+function makeSale(){
+  const product=db.products.find(p=>p.id===v("pos_product")); if(!product) return alert("Add a product first.");
+  const qty=num(v("pos_qty")) || 1;
+  const customerId=v("pos_customer") || "";
+  const subtotal=qty*num(product.price);
+  const tax=subtotal*(num(db.settings.taxRate)/100);
+  const total=+(subtotal+tax).toFixed(2);
+  const inv={id:id(), number:"POS-"+(db.invoices.length+1).toString().padStart(5,"0"), customerId, customerName:customerName(customerId)||"Walk-in Customer", date:today(), status:"paid", lines:[{productId:product.id,name:product.name,qty,price:product.price}], total};
+  db.invoices.unshift(inv);
+  db.payments.unshift({id:id(), invoiceId:inv.id, customerId, amount:total, method:v("pos_method"), date:today(), source:"pos"});
+  if(product.type==="product") product.stock=num(product.stock)-qty;
+  save(); alert("Sale completed."); render();
+}
+
+function renderDocs(type){
+  const list = type==="invoice" ? db.invoices : db.estimates;
+  const title = type==="invoice" ? "Invoices" : "Estimates";
+  return layout(title,`Create ${type}s locally.`,
+  `<div class="grid two">
+    <div class="card">
+      <h3>New ${title.slice(0,-1)}</h3>
+      <div class="form">
+        <select id="d_customer"><option value="">Walk-in Customer</option>${db.customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("")}</select>
+        <select id="d_product">${db.products.map(p=>`<option value="${p.id}">${escapeHtml(p.name)} - ${money(p.price)}</option>`).join("")}</select>
+        <input id="d_qty" type="number" value="1" placeholder="Quantity">
+        <input id="d_discount" type="number" value="0" placeholder="Discount">
+        <button class="pill" onclick="makeDoc('${type}')">Save ${title.slice(0,-1)}</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>${title}</h3>
+      ${table(["Number","Customer","Status","Total",""], list.map(d=>[
+        d.number, d.customerName, `<span class="tag ${d.status}">${d.status}</span>`, money(d.total),
+        `<button class="pill" onclick="printDoc('${type}','${d.id}')">Print</button> <button class="pill danger" onclick="del('${type==="invoice"?"invoices":"estimates"}','${d.id}')">Delete</button>`
+      ]))}
+    </div>
+  </div>`);
+}
+function makeDoc(type){
+  const product=db.products.find(p=>p.id===v("d_product")); if(!product) return alert("Add a product first.");
+  const qty=num(v("d_qty"))||1;
+  const subtotal=qty*num(product.price);
+  const tax=subtotal*(num(db.settings.taxRate)/100);
+  const total=+(subtotal+tax-num(v("d_discount"))).toFixed(2);
+  const customerId=v("d_customer")||"";
+  const arr=type==="invoice"?db.invoices:db.estimates;
+  arr.unshift({id:id(), number:(type==="invoice"?"INV":"EST")+"-"+(arr.length+1).toString().padStart(5,"0"), customerId, customerName:customerName(customerId)||"Walk-in Customer", date:today(), status:"draft", lines:[{productId:product.id,name:product.name,qty,price:product.price}], total});
+  save(); render();
+}
+
+function renderPayments(){
+  return layout("Payments","Record payments against invoices.",
+  `<div class="grid two">
+    <div class="card">
+      <h3>Record Payment</h3>
+      <div class="form">
+        <select id="pay_invoice">${db.invoices.map(i=>`<option value="${i.id}">${i.number} - ${escapeHtml(i.customerName)} - ${money(i.total)}</option>`).join("")}</select>
+        <input id="pay_amount" type="number" placeholder="Amount">
+        <select id="pay_method"><option>cash</option><option>card</option><option>zelle</option><option>check</option></select>
+        <button class="pill green" onclick="addPayment()">Save Payment</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Payments</h3>
+      ${table(["Date","Invoice","Customer","Amount","Method"], db.payments.map(p=>{
+        const inv=db.invoices.find(i=>i.id===p.invoiceId);
+        return [p.date, inv?.number||"Manual", customerName(p.customerId), money(p.amount), p.method];
+      }))}
+    </div>
+  </div>`);
+}
+function addPayment(){
+  const inv=db.invoices.find(i=>i.id===v("pay_invoice")); if(!inv) return alert("Create an invoice first.");
+  const amount=num(v("pay_amount")) || num(inv.total);
+  db.payments.unshift({id:id(), invoiceId:inv.id, customerId:inv.customerId, amount, method:v("pay_method"), date:today(), source:"invoice"});
+  const paid=db.payments.filter(p=>p.invoiceId===inv.id).reduce((s,p)=>s+num(p.amount),0);
+  inv.status = paid>=num(inv.total) ? "paid" : "partial";
+  save(); render();
+}
+
+function renderExpenses(){
+  return layout("Expenses","Track business spending.",
+  `<div class="grid two">
+    <div class="card">
+      <h3>New Expense</h3>
+      <div class="form">
+        <input id="e_vendor" placeholder="Vendor">
+        <input id="e_category" placeholder="Category" value="General">
+        <input id="e_amount" type="number" placeholder="Amount">
+        <select id="e_method"><option>cash</option><option>card</option><option>zelle</option><option>check</option></select>
+        <textarea id="e_note" placeholder="Note"></textarea>
+        <button class="pill violet" onclick="addExpense()">Save Expense</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Expenses</h3>
+      ${table(["Date","Vendor","Category","Amount",""], db.expenses.map(e=>[
+        e.date, e.vendor, e.category, money(e.amount), `<button class="pill danger" onclick="del('expenses','${e.id}')">Delete</button>`
+      ]))}
+    </div>
+  </div>`);
+}
+function addExpense(){
+  const amount=num(v("e_amount")); if(!amount) return alert("Amount is required.");
+  db.expenses.unshift({id:id(), vendor:v("e_vendor")||"Unknown", category:v("e_category")||"General", amount, method:v("e_method"), note:v("e_note"), date:today()});
+  save(); render();
+}
+
+function renderReceipts(){
+  return layout("Receipts","Attach receipt metadata. File upload is local-device metadata in this offline APK.",
+  `<div class="grid two">
+    <div class="card">
+      <h3>New Receipt</h3>
+      <div class="form">
+        <input id="r_title" placeholder="Receipt title">
+        <input id="r_vendor" placeholder="Vendor">
+        <input id="r_amount" type="number" placeholder="Amount">
+        <input id="r_file" type="file">
+        <textarea id="r_note" placeholder="Note"></textarea>
+        <button class="pill orange" onclick="addReceipt()">Save Receipt</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Receipts</h3>
+      ${table(["Title","Vendor","Amount","File",""], db.receipts.map(r=>[
+        r.title, r.vendor, money(r.amount), r.fileName||"-", `<button class="pill danger" onclick="del('receipts','${r.id}')">Delete</button>`
+      ]))}
+    </div>
+  </div>`);
+}
+function addReceipt(){
+  const title=v("r_title"); if(!title) return alert("Title is required.");
+  const file=document.getElementById("r_file").files[0];
+  db.receipts.unshift({id:id(), title, vendor:v("r_vendor"), amount:num(v("r_amount")), fileName:file?file.name:"", note:v("r_note"), date:today()});
+  save(); render();
+}
+
+function renderReports(){
+  const t=totals();
+  const cats={}; db.expenses.forEach(e=>cats[e.category]=(cats[e.category]||0)+num(e.amount));
+  return layout("Reports","Offline financial summary.",
+  `<div class="grid cards">
+    ${card("Invoices", money(t.invoiceTotal), "Total billed")}
+    ${card("Payments", money(t.paid), "Cash collected")}
+    ${card("Expenses", money(t.expenses), "Business spending")}
+    ${card("Net", money(t.net), "Cash minus expenses")}
+  </div>
+  <div class="grid two" style="margin-top:16px">
+    <div class="card"><h3>Expense Categories</h3>${table(["Category","Total"], Object.keys(cats).map(k=>[k,money(cats[k])]))}</div>
+    <div class="card"><h3>Invoice Status</h3>${table(["Status","Count"], ["draft","partial","paid"].map(s=>[s,db.invoices.filter(i=>i.status===s).length]))}</div>
+  </div>`);
+}
+
+function renderSettings(){
+  return layout("Settings","Business settings saved inside the APK storage.",
+  `<div class="card">
+    <div class="form">
+      <input id="s_name" placeholder="Business name" value="${escapeHtml(db.settings.businessName)}">
+      <select id="s_currency">
+        ${["USD","DOP","EUR"].map(c=>`<option ${db.settings.currency===c?"selected":""}>${c}</option>`).join("")}
+      </select>
+      <input id="s_tax" type="number" placeholder="Tax rate" value="${escapeHtml(db.settings.taxRate)}">
+      <textarea id="s_footer" placeholder="Receipt footer">${escapeHtml(db.settings.receiptFooter)}</textarea>
+      <button class="pill" onclick="saveSettings()">Save Settings</button>
+      <button class="pill danger" onclick="resetApp()">Reset All Local Data</button>
+    </div>
+  </div>`);
+}
+function saveSettings(){
+  db.settings.businessName=v("s_name")||"BookBridge USA";
+  db.settings.currency=v("s_currency")||"USD";
+  db.settings.taxRate=num(v("s_tax"));
+  db.settings.receiptFooter=v("s_footer");
+  save(); render();
+}
+function resetApp(){ if(confirm("Delete all local data on this phone?")){ db=JSON.parse(JSON.stringify(seed)); save(); render(); } }
+
+function renderHelp(){
+  return layout("Help","This APK is standalone and offline.",
+  `<div class="card">
+    <p><b>Mode:</b> Local Android APK.</p>
+    <p><b>No domain required.</b> No same WiFi required. Data is stored on this phone.</p>
+    <p><b>Important:</b> If later you want multiple phones sharing the same business data, then you need a backend/server. For this APK, everything is local.</p>
+  </div>`);
+}
+
+function table(headers, rows){
+  if(!rows.length) return `<div class="muted" style="padding:22px;text-align:center">No records yet.</div>`;
+  return `<div style="overflow:auto"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+function customerName(cid){ return db.customers.find(c=>c.id===cid)?.name || ""; }
+function v(id){ return document.getElementById(id)?.value?.trim() || ""; }
+function del(collection, rid){ if(!confirm("Delete this record?")) return; db[collection]=db[collection].filter(x=>x.id!==rid); save(); render(); }
+function printDoc(type, rid){
+  const arr=type==="invoice"?db.invoices:db.estimates;
+  const d=arr.find(x=>x.id===rid); if(!d) return;
+  const html=`<h1>${db.settings.businessName}</h1><h2>${d.number}</h2><p>${d.customerName}</p><p>Date: ${d.date}</p><hr>${d.lines.map(l=>`<p>${l.name} x ${l.qty} - ${money(l.price*l.qty)}</p>`).join("")}<h2>Total: ${money(d.total)}</h2><p>${db.settings.receiptFooter}</p>`;
+  const w=window.open("","_blank"); w.document.write(html); w.print();
+}
+
+function render(){
+  renderNav();
+  const view=document.getElementById("view");
+  if(page==="dashboard") view.innerHTML=renderDashboard();
+  if(page==="customers") view.innerHTML=renderCustomers();
+  if(page==="products") view.innerHTML=renderProducts();
+  if(page==="inventory") view.innerHTML=renderInventory();
+  if(page==="pos") view.innerHTML=renderPOS();
+  if(page==="invoices") view.innerHTML=renderDocs("invoice");
+  if(page==="estimates") view.innerHTML=renderDocs("estimate");
+  if(page==="payments") view.innerHTML=renderPayments();
+  if(page==="expenses") view.innerHTML=renderExpenses();
+  if(page==="receipts") view.innerHTML=renderReceipts();
+  if(page==="reports") view.innerHTML=renderReports();
+  if(page==="settings") view.innerHTML=renderSettings();
+  if(page==="help") view.innerHTML=renderHelp();
+}
+render();
+</script>
+</body>
+</html>
